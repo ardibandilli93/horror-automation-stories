@@ -43,13 +43,13 @@ jobs:
       - name: Test caption layout and renderer
         run: python -m unittest discover -s scripts -p test_rendering.py -v
 
-      - name: Generate Chapter 8 and four standalone stories
+      - name: Prepare the next chapter and standalone stories
         if: ${{ vars.ENABLE_AI_GENERATION != 'false' }}
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_STORY_MODEL: ${{ vars.OPENAI_STORY_MODEL || 'gpt-5-mini' }}
+          OPENAI_STORY_MODEL: ${{ vars.OPENAI_STORY_MODEL || 'gpt-6.1-terra' }}
         run: |
-          python scripts/generate_daily.py \
+          python scripts/generate_daily.py --fill-queued-batch \
             --state .automation-state/generation.json \
             --pending .automation-state/pending-generation.json \
             --output content/generated

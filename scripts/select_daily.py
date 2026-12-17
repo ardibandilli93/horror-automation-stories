@@ -13,7 +13,8 @@ def main():
     selected=available[:4]
     if len(selected)<4: print(f"Backlog has {len(selected)} remaining; generated standalone stories fill the rest")
     generated_standalones=sorted(a.generated.glob("daily-*.json"))
-    for path in generated_standalones[:len(selected)]: path.unlink()
+    replacements = max(0, len(generated_standalones) + len(selected) - 4)
+    for path in generated_standalones[:replacements]: path.unlink()
     for path,_ in selected: shutil.copy2(path,a.generated/path.name)
     pending=json.loads(a.pending.read_text(encoding="utf-8"))
     chapter_ids=[x for x in pending["generated_ids"] if x.startswith("spare-key-")]
