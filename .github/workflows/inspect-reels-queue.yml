@@ -1,0 +1,39 @@
+name: Check reels queue state (read only)
+on:
+  push:
+    branches: [qa/terra-access-20261217]
+    paths: ['.github/workflows/inspect-reels-queue.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: .automation-state
+          key: processed-stories-readonly-${{ github.run_id }}
+          restore-keys: |
+            processed-stories-
+          fail-on-cache-miss: true
+      - name: Check the next chapter and count eligible standalones
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          state = Path('.automation-state')
+          generation = json.loads((state/'generation.json').read_text())
+          processed = set(json.loads((state/'processed.json').read_text()))
+          pending_path = state/'pending-generation.json'
+          pending = json.loads(pending_path.read_text()) if pending_path.exists() else None
+          next_chapter = generation.get('next_chapter')
+          backlog = {json.loads(p.read_text())['id'] for p in Path('content/backlog').glob('*.json')}
+          available = len(backlog - processed)
+          print(f'Next chapter: {next_chapter}; pending batch: {bool(pending)}; eligible standalone backlog: {available}')
+          if next_chapter != 8 or pending or 'spare-key-chapter-008' in processed or available < 4:
+              raise SystemExit('The existing workflow is not ready to resume with the preserved chapter and four standalones')
+          PY
