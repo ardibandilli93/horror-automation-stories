@@ -1,0 +1,35 @@
+name: Verify Terra access (no publishing)
+on:
+  push:
+    branches: [qa/terra-access-20261217]
+    paths: ['.github/workflows/verify-terra-access.yml']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the existing key against the Terra model
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+          key = os.environ.get('OPENAI_API_KEY')
+          if not key:
+              raise SystemExit('The existing OpenAI repository secret is unavailable')
+          request = urllib.request.Request(
+              'https://api.openai.com/v1/models/gpt-6.1-terra',
+              headers={'Authorization': 'Bearer ' + key},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  model = json.load(response).get('id')
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f'Model access check returned HTTP {error.code}')
+          except urllib.error.URLError:
+              raise SystemExit('Model access could not be checked due to a connection error')
+          if model != 'gpt-6.1-terra':
+              raise SystemExit('OpenAI returned an unexpected model')
+          print('Verified visibility of gpt-6.1-terra using the existing reels workflow key.')
+          PY
